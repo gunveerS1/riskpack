@@ -1,0 +1,86 @@
+# Portfolio definition and risk configuration.
+#
+# Everything a reviewer would question lives here rather than in code, so the
+# assumptions are versioned, diffable and auditable.
+
+portfolio:
+  name: "Multi-Asset Demo Book"
+  base_currency: USD
+  market_value: 10000000        # 10mm notional
+
+  # Weights must sum to 1.0 - enforced by the weight_reconciliation control.
+  holdings:
+    SPY: 0.25                   # US large cap
+    QQQ: 0.15                   # US tech
+    IWM: 0.10                   # US small cap
+    EFA: 0.12                   # Developed ex-US
+    EEM: 0.08                   # Emerging markets
+    TLT: 0.18                   # Long duration treasuries
+    GLD: 0.07                   # Gold
+    XLE: 0.05                   # Energy
+
+risk:
+  confidence: 0.99              # Basel standard for market risk VaR
+  horizon_days: 1
+  lookback_days: 250            # Basel minimum for historical simulation
+  monte_carlo_sims: 50000
+
+backtest:
+  window: 250
+  confidence: 0.99
+
+quality:
+  min_history: 250
+  stale_threshold_days: 3
+  outlier_return_threshold: 0.20
+
+stress_scenarios:
+  - name: "Worst 10-day historical window"
+    kind: historical
+    window_days: 10
+
+  - name: "Worst 5-day historical window"
+    kind: historical
+    window_days: 5
+
+  - name: "Equity selloff (-30%) with flight to quality"
+    kind: hypothetical
+    description: >
+      Broad equity drawdown comparable to Q1 2020, with treasuries rallying and
+      gold bid. Tests whether the fixed income allocation actually diversifies.
+    default_shock: -0.10
+    shocks:
+      SPY: -0.30
+      QQQ: -0.34
+      IWM: -0.36
+      EFA: -0.28
+      EEM: -0.32
+      XLE: -0.40
+      TLT: 0.12
+      GLD: 0.06
+
+  - name: "Rates shock (+200bp), correlation breakdown"
+    kind: hypothetical
+    description: >
+      The scenario that hurts a classic 60/40 book: equities and bonds fall
+      together, so the usual hedge fails exactly when it is needed. This is the
+      2022 pattern and the reason correlation assumptions get stress tested
+      rather than trusted.
+    default_shock: -0.05
+    shocks:
+      TLT: -0.18
+      SPY: -0.12
+      QQQ: -0.16
+      GLD: -0.08
+      XLE: 0.04
+
+  - name: "EM crisis contagion"
+    kind: hypothetical
+    description: Emerging market dislocation spilling into developed markets.
+    default_shock: -0.04
+    shocks:
+      EEM: -0.35
+      EFA: -0.15
+      SPY: -0.08
+      TLT: 0.05
+      GLD: 0.03

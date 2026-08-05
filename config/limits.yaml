@@ -1,0 +1,63 @@
+# Limit framework.
+#
+# Each limit names its own escalation path. Who gets told is a property of the
+# limit, agreed in advance and versioned here - not a decision someone makes at
+# 6pm while a breach is live.
+#
+# warning_utilisation sets the amber threshold. A limit that only speaks once
+# breached gives the desk no chance to act.
+
+limits:
+  - limit_id: VAR-001
+    name: "Portfolio VaR (99%, 1-day)"
+    metric: var_99_1d
+    threshold: 0.020            # 2.0% of market value
+    unit: fraction
+    scope: portfolio
+    escalation: "Market Risk Manager"
+    warning_utilisation: 0.80
+
+  - limit_id: ES-001
+    name: "Portfolio Expected Shortfall (99%, 1-day)"
+    metric: es_99_1d
+    threshold: 0.030
+    unit: fraction
+    scope: portfolio
+    escalation: "Market Risk Manager"
+    warning_utilisation: 0.85
+
+  - limit_id: VOL-001
+    name: "Annualised portfolio volatility"
+    metric: vol_annual
+    threshold: 0.18
+    unit: fraction
+    scope: portfolio
+    escalation: "Head of Risk"
+    warning_utilisation: 0.85
+
+  - limit_id: STR-001
+    name: "Worst stress scenario loss"
+    metric: worst_stress_loss
+    threshold: 0.25             # 25% of market value
+    unit: fraction
+    scope: portfolio
+    escalation: "Risk Committee"
+    warning_utilisation: 0.80
+
+  - limit_id: CON-001
+    name: "Single-instrument VaR contribution"
+    metric: pct_of_var
+    threshold: 35.0             # no single position may drive >35% of total VaR
+    unit: count
+    scope: instrument
+    escalation: "Portfolio Manager"
+    warning_utilisation: 0.85
+
+  - limit_id: CON-002
+    name: "Single-instrument weight"
+    metric: weight
+    threshold: 0.30
+    unit: fraction
+    scope: instrument
+    escalation: "Portfolio Manager"
+    warning_utilisation: 0.85
