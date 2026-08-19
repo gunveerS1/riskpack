@@ -307,3 +307,35 @@ def test_ewma_responds_faster_than_simple_vol():
     spike = np.random.default_rng(4).normal(0, 0.03, 20)
     s = pd.Series(np.concatenate([calm, spike]))
     assert data.ewma_volatility(s) > float(s.std(ddof=1)) * 0.9
+
+
+# --- data provenance ------------------------------------------------------
+
+def test_provenance_roundtrip(tmp_path, monkeypatch):
+    """Provenance is a property of the file, written when the file is written."""
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path)
+    data.write_provenance("synthetic", "test fixture")
+    p = data.read_provenance()
+    assert p["source"] == "synthetic"
+    assert p["detail"] == "test fixture"
+
+
+def test_missing_provenance_is_unknown_not_real(tmp_path, monkeypatch):
+    """
+    Silence is not evidence. An absent marker must never be read as 'real',
+    or the control fails open - which is how synthetic data ends up in a pack
+    labelled as market data.
+    """
+    monkeypatch.setattr(data, "DATA_DIR", tmp_path)
+    assert data.read_provenance()["source"] == "unknown"
+
+
+def test_fetch_prices_does_not_silently_use_cache(tmp_path, monkeypatch):
+    """
+    A function named 'fetch' must not quietly return a stale local file.
+    This defaulted to True once and produced a pack labelled real from
+    generated data.
+    """
+    import inspect
+    sig = inspect.signature(data.fetch_prices)
+    assert sig.parameters["use_cache"].default is False

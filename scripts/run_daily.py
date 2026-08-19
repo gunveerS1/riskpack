@@ -52,6 +52,15 @@ def main() -> int:
     pv = float(pf["market_value"])
 
     # --- load and prepare -------------------------------------------------
+    prov = data.read_provenance()
+    if args.real_data and prov["source"] != "real":
+        log.error("--real-data asserted but the price file is %s (%s)",
+                  prov["source"], prov.get("detail", ""))
+        log.error("Run scripts/fetch_data.py to download real market data.")
+        return 3
+    if not args.real_data and prov["source"] == "real":
+        log.info("Real market data detected; pass --real-data to label the pack accordingly.")
+
     prices = data.load_prices(Path(args.prices) if args.prices else None)
     prices = prices[[c for c in weights.index if c in prices.columns]]
     missing = set(weights.index) - set(prices.columns)
@@ -126,7 +135,8 @@ def main() -> int:
         "confidence": conf,
         "horizon": horizon,
         "lookback": lookback,
-        "is_real_data": args.real_data,
+        "is_real_data": args.real_data and prov["source"] == "real",
+        "data_source": prov["source"],
         "qa": qa,
         "limits": limit_report,
         "var": var_results,

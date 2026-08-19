@@ -50,11 +50,61 @@ def _fetch_one(symbol: str) -> pd.Series | None:
     return None
 
 
-def fetch_prices(symbols: list[str], use_cache: bool = True) -> pd.DataFrame:
-    """Daily closes for a list of symbols, cached to disk."""
+# --- data provenance -------------------------------------------------------
+# Whether a price file is real or synthetic is a property OF THE FILE, recorded
+# when it is written. It is not something the user asserts at run time.
+#
+# The original design took a --real-data flag on trust. That let a synthetic
+# dataset be published in a pack labelled "real market data" - the exact class
+# of silent mislabelling this project exists to prevent. Provenance is now
+# written alongside the data and verified before publication.
+
+PROVENANCE_FILE = "prices.meta.json"
+
+
+def write_provenance(source: str, detail: str = "") -> None:
+    """Record where a price file came from. Called by whatever wrote it."""
+    import json
+    from datetime import datetime
+
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    (DATA_DIR / PROVENANCE_FILE).write_text(json.dumps({
+        "source": source,                 # "real" | "synthetic"
+        "detail": detail,
+        "written_at": datetime.now().isoformat(timespec="seconds"),
+    }, indent=2))
+
+
+def read_provenance() -> dict[str, str]:
+    """
+    Provenance of the current price file.
+
+    An absent marker returns "unknown" rather than assuming either way -
+    silence is not evidence of being real.
+    """
+    import json
+
+    p = DATA_DIR / PROVENANCE_FILE
+    if not p.exists():
+        return {"source": "unknown", "detail": "no provenance marker found"}
+    try:
+        return json.loads(p.read_text())
+    except Exception:  # noqa: BLE001
+        return {"source": "unknown", "detail": "provenance marker unreadable"}
+
+
+def fetch_prices(symbols: list[str], use_cache: bool = False) -> pd.DataFrame:
+    """
+    Daily closes for a list of symbols.
+
+    `use_cache` defaults to False. A script named "fetch" that quietly returns
+    a stale local file - possibly a synthetic one - is a trap, and it is the
+    bug that produced a pack labelled real from generated data.
+    """
     cache = DATA_DIR / "prices.csv"
     if use_cache and cache.exists():
-        log.info("Loading cached prices from %s", cache)
+        prov = read_provenance()
+        log.info("Loading cached prices from %s (source: %s)", cache, prov["source"])
         return pd.read_csv(cache, index_col=0, parse_dates=True)
 
     series = []

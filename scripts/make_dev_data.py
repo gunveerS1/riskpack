@@ -29,12 +29,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 # (symbol, annual drift, annual vol, beta to the common factor)
 INSTRUMENTS = [
@@ -86,22 +88,37 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--out", default=str(ROOT / "data" / "prices.csv"))
     ap.add_argument(
-        "--inject-stale", metavar="SYMBOL", default=None,
-        help="Freeze this symbol's last 5 prices, to demonstrate the stale-price control",
+        "--inject-stale", metavar="SYMBOL[,SYMBOL...]", default=None,
+        help="Freeze these symbols' last N prices (see --stale-days), to "
+             "demonstrate the stale-price control. Comma-separated for more "
+             "than one symbol.",
+    )
+    ap.add_argument(
+        "--stale-days", type=int, default=5,
+        help="How many trailing sessions to freeze per symbol in --inject-stale",
     )
     args = ap.parse_args()
 
     px = generate(args.days, args.seed)
 
     if args.inject_stale:
-        if args.inject_stale not in px.columns:
-            raise SystemExit(f"{args.inject_stale} not in {list(px.columns)}")
-        px.iloc[-5:, px.columns.get_loc(args.inject_stale)] = px[args.inject_stale].iloc[-6]
-        print(f"Injected a stale price run into {args.inject_stale} (last 5 sessions)")
+        symbols = [s.strip() for s in args.inject_stale.split(",") if s.strip()]
+        unknown = [s for s in symbols if s not in px.columns]
+        if unknown:
+            raise SystemExit(f"{unknown} not in {list(px.columns)}")
+        n = args.stale_days
+        for sym in symbols:
+            col = px.columns.get_loc(sym)
+            px.iloc[-n:, col] = px[sym].iloc[-(n + 1)]
+        print(f"Injected a stale price run into {symbols} (last {n} sessions each)")
 
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     px.to_csv(out)
+
+    from riskpack import data as _d
+    if out.parent == _d.DATA_DIR:
+        _d.write_provenance("synthetic", f"{args.days} sessions, seed {args.seed}")
 
     rets = np.log(px / px.shift(1)).dropna()
     print(f"Wrote {len(px)} sessions x {px.shape[1]} instruments -> {out}")

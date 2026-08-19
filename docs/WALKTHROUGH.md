@@ -194,10 +194,11 @@ demonstrates you actually ran the experiment rather than assumed the answer.
 
 ## Before the interview
 
-- [ ] Run `pip install -r requirements.txt && pytest -q` — confirm 31 pass
+- [ ] Run `pip install -r requirements.txt && pytest -q` — confirm 34 pass
 - [ ] Run `scripts/fetch_data.py` for real market data, then `run_daily.py --real-data`
 - [ ] **Memorise your real numbers.** Everything in the README is synthetic
 - [ ] Open the generated HTML pack and read it as a stakeholder would
-- [ ] Run `make_dev_data.py --inject-stale SPY` and watch the control block publication
+- [ ] Run `python scripts/compare_stale_impact.py` and reproduce the −27.4% / −3.1% / 0.0% table live
+- [ ] Run `make_dev_data.py --inject-stale SPY --stale-days 5` then `run_daily.py` and watch the control block publication
 - [ ] Change something — add an instrument, tighten a limit, rerun. An hour of
       that and the project is genuinely yours

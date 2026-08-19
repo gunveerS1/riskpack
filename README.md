@@ -18,7 +18,7 @@ pip install -r requirements.txt
 
 python scripts/make_dev_data.py --days 1500   # synthetic data, works offline
 python scripts/run_daily.py                   # generate the pack
-pytest -q                                     # 31 tests
+pytest -q                                     # 34 tests
 ```
 
 For real market data (Stooq — free, no API key):
@@ -77,8 +77,11 @@ data-quality rule and assume it protects every metric. EWMA-driven intraday
 limits need tight staleness tolerances; a 250-day historical VaR does not. The
 control has to know what it's protecting.
 
-Reproduce it: `python scripts/make_dev_data.py --inject-stale SPY` then run the
-daily job and compare.
+Reproduce it: `python scripts/compare_stale_impact.py` runs both the clean and
+frozen scenarios in one shot and prints the table above. To freeze a single
+feed and watch the control fire in a real pack, use
+`python scripts/make_dev_data.py --inject-stale SPY --stale-days 5` followed by
+`run_daily.py`.
 
 ---
 

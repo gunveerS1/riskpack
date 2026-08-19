@@ -30,7 +30,8 @@ ROOT = Path(__file__).resolve().parent.parent
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--portfolio", default=str(ROOT / "config" / "portfolio.yaml"))
-    ap.add_argument("--refresh", action="store_true", help="Ignore the disk cache")
+    ap.add_argument("--use-cache", action="store_true",
+                    help="Reuse an existing prices.csv instead of downloading")
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)-7s %(message)s")
@@ -42,9 +43,10 @@ def main() -> None:
     stooq_symbols = [f"{s}.US" for s in symbols]
     print(f"Fetching {len(symbols)} instruments: {', '.join(symbols)}")
 
-    prices = data.fetch_prices(stooq_symbols, use_cache=not args.refresh)
+    prices = data.fetch_prices(stooq_symbols, use_cache=args.use_cache)
     prices.columns = [c.replace(".US", "").upper() for c in prices.columns]
     prices.to_csv(data.DATA_DIR / "prices.csv")
+    data.write_provenance("real", f"Stooq daily closes for {len(symbols)} instruments")
 
     print(f"\nRetrieved {len(prices)} sessions x {prices.shape[1]} instruments")
     print(f"  range: {prices.index[0]:%Y-%m-%d} to {prices.index[-1]:%Y-%m-%d}")
