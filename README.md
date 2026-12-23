@@ -96,8 +96,9 @@ feed and watch the control fire in a real pack, use
 | Monte Carlo | Normal, Cholesky correlation | Scales to large books, non-linear payoffs | Inherits the normality assumption |
 
 They disagree, and the disagreement is informative. On this data (mean excess
-kurtosis ≈ 17), historical ES exceeds parametric ES by roughly 29% — the
-normality assumption's cost, measured rather than asserted.
+kurtosis ≈ 17), historical ES exceeds parametric ES by roughly 5% over the
+250-day window the pack uses (1.418% vs 1.352%) — the normality assumption's
+cost, measured rather than asserted.
 
 **Sign convention:** VaR and ES are positive numbers representing losses. A VaR
 of 0.021 means "expect to lose more than 2.1% on 1 day in 100". There's a test
@@ -126,7 +127,7 @@ excellent.
 
 **Kupiec alone is not enough**, and this project demonstrates why. On this data
 parametric VaR *passes* Kupiec — the breach count is roughly right — while its
-ES is ~29% below historical. Kupiec tests how *often* you breach, never how
+ES is ~5% below historical over the 250-day window. Kupiec tests how *often* you breach, never how
 *badly*. A model can pass the count test and still be wrong in the way that
 costs money.
 
@@ -171,7 +172,7 @@ scripts/
   fetch_data.py    real market data (Stooq)
   make_dev_data.py synthetic generator for offline work and CI
   run_daily.py     the daily BAU job
-tests/            31 tests
+tests/            34 tests
 config/           portfolio and limit definitions
 ```
 

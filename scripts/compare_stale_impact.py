@@ -1,8 +1,8 @@
 """
 Measure the effect of a frozen price feed on measured risk, head to head.
 
-This is the experiment described in the README ("The result I got wrong")
-and docs/WALKTHROUGH.md, made runnable on demand rather than something that
+This is the experiment described in the README ("What I actually found"),
+made runnable on demand rather than something that
 happened once off-script. It generates one clean synthetic dataset, freezes
 a subset of feeds on a copy of it, and prints EWMA volatility, parametric
 VaR and historical VaR side by side for both.
